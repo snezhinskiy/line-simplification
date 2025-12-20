@@ -46,6 +46,13 @@ object SimplificationUtil {
 
                 // overwrite calculations with new start point
                 distance = calculateDistance(wStartPoint!!, currentPoint)
+
+                // check again if the new distance is too small
+                if (distance <= tolerance) {
+                    lastAccepted = currentPoint
+                    continue
+                }
+
                 startToCurrentDirectionAngle = calculateAngleBetweenPoints(wStartPoint, currentPoint)
 
                 wMinAngleTolerance = INITIAL_MIN_ANGLE_TOLERANCE
