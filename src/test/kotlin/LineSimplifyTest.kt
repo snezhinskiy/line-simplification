@@ -3,6 +3,7 @@ import org.example.SimplificationUtil
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.assertThrows
 
 class LineSimplifyTest {
 
@@ -19,15 +20,18 @@ class LineSimplifyTest {
         assertEquals(expected, simplified)
     }
 
+    //   y
+    //   |
+    // 0 +--*---*---*---*---*-- x
+    //      0   1   2   3   4
     @Test
     fun testStraightLine() {
-        // Straight line along X
         val points = listOf(
-            Point(0.0, 0.0),
-            Point(1.0, 0.0),
-            Point(2.0, 0.0),
-            Point(3.0, 0.0),
-            Point(4.0, 0.0)
+            Point(0.0, 0.0), // 0
+            Point(1.0, 0.0), // 1
+            Point(2.0, 0.0), // 2
+            Point(3.0, 0.0), // 3
+            Point(4.0, 0.0)  // 4
         )
 
         val tolerance = 0.1
@@ -39,15 +43,21 @@ class LineSimplifyTest {
         assertEquals(points[points.size - 1], simplified[1])
     }
 
+    //       y
+    //     2 +          * 4
+    //       |          |
+    //     1 +          * 3
+    //       |          |
+    //     0 +--*---*---*-- x
+    //          0   1   2
     @Test
     fun testRightAngleTurn() {
-        // 90 degree polyline
         val points = listOf(
-            Point(0.0, 0.0),
-            Point(1.0, 0.0),
-            Point(2.0, 0.0),
-            Point(2.0, 1.0),
-            Point(2.0, 2.0)
+            Point(0.0, 0.0), // 0
+            Point(1.0, 0.0), // 1
+            Point(2.0, 0.0), // 2
+            Point(2.0, 1.0), // 3
+            Point(2.0, 2.0)  // 4
         )
 
         val tolerance = 0.5
@@ -60,15 +70,29 @@ class LineSimplifyTest {
         assertTrue(simplified.size <= points.size)
     }
 
+    //             y
+    //       0.05  |   * 1
+    //       0.04  |
+    //       0.03  |
+    //       0.02  |              * 3
+    //       0.01  |
+    //       0.00  * 0
+    //      -0.01  |                   * 4
+    //      -0.02  |
+    //      -0.03  |
+    //      -0.04  |
+    //      -0.05  |         * 2
+    //             +----+----+----+----+--- x
+    //             0    1    2    3    4
+    //      → movement direction (rightward, angle ≈ 0)
     @Test
     fun testSmallDeviation() {
-        // Line with small deviation
         val points = listOf(
-            Point(0.0, 0.0),
-            Point(1.0, 0.05),
-            Point(2.0, -0.05),
-            Point(3.0, 0.02),
-            Point(4.0, -0.01)
+            Point(0.0, 0.0),   // 0
+            Point(1.0, 0.05),  // 1
+            Point(2.0, -0.05), // 2
+            Point(3.0, 0.02),  // 3
+            Point(4.0, -0.01)  // 4
         )
 
         val tolerance = 0.1
@@ -80,15 +104,22 @@ class LineSimplifyTest {
         assertEquals(points[4], simplified[1])
     }
 
+    //       y
+    //     4 |                      * 4
+    //     3 |                 * 3
+    //     2 |            * 2
+    //     1 |       * 1
+    //     0 |  * 0
+    //          +----+----+----+----+--- x
+    //          0    1    2    3    4
     @Test
     fun testDiagonalLine() {
-        // 45 degree diagonal
         val points = listOf(
-            Point(0.0, 0.0),
-            Point(1.0, 1.0),
-            Point(2.0, 2.0),
-            Point(3.0, 3.0),
-            Point(4.0, 4.0)
+            Point(0.0, 0.0), // 0
+            Point(1.0, 1.0), // 1
+            Point(2.0, 2.0), // 2
+            Point(3.0, 3.0), // 3
+            Point(4.0, 4.0)  // 4
         )
 
         val tolerance = 0.1
@@ -99,6 +130,14 @@ class LineSimplifyTest {
         assertEquals(points[4], simplified[1])
     }
 
+    //        y
+    //    1.0 | * 4
+    //        |      * 3
+    //    0.7 |           * 2
+    //        |                * 1
+    //    0.0   +----+----+----+----* 0
+    //          0        0.5       1.0  x
+    //    ↖ movement direction (leftward and upward)
     @Test
     fun testReverseCurvedArcQuadrantI() {
         // Quarter circle, 5 points - right to left, bottom to top
@@ -122,6 +161,14 @@ class LineSimplifyTest {
         assertEquals(expected, simplified)
     }
 
+    //        y
+    //    1.0 | * 0
+    //        |      * 1
+    //    0.7 |           * 2
+    //        |                * 3
+    //    0.0   +----+----+----+----* 4
+    //          0        0.5       1.0   x
+    //    ↘ movement direction (rightward and downward)
     @Test
     fun testCurvedArcQuadrantI() {
         // Quarter circle, 5 points - left to right, top to bottom
@@ -145,6 +192,14 @@ class LineSimplifyTest {
         assertEquals(expected, simplified)
     }
 
+    //                          y
+    //                      0 * | 1.0
+    //                 1 *      |
+    //            2 *           | 0.7
+    //       3 *                |
+    //  4 *----+----+----+----+   0.0
+    //   -1.0     -0.5        0  x
+    //    ↙ movement direction (leftward and downward)
     @Test
     fun testCurvedArcQuadrantII() {
         val points = listOf(
@@ -167,6 +222,13 @@ class LineSimplifyTest {
         assertEquals(expected, simplified)
     }
 
+    //  x -1.0      -0.5        0
+    //    0 *----+----+----+----+   0.0
+    //         1 *                |
+    //              2 *           | -0.7
+    //                   3 *      |
+    //                        4 * | -1.0
+    //    ↘ movement direction (rightward and downward)
     @Test
     fun testCurvedArcQuadrantIII() {
         val points = listOf(
@@ -189,6 +251,13 @@ class LineSimplifyTest {
         assertEquals(expected, simplified)
     }
 
+    //       0          0.5       1.0  x
+    //   0.0   +----+----+----+----* 4
+    //       |                * 3
+    //  -0.7 |           * 2
+    //       |      * 1
+    //  -1.0 | * 0
+    //    ↗ movement direction (rightward and upward)
     @Test
     fun testCurvedArcQuadrantIV() {
         val points = listOf(
@@ -295,6 +364,7 @@ class LineSimplifyTest {
         assertEquals(expected, simplified)
     }
 
+    //         y
     //       2 |       * 2
     //         |     /   \
     //       1 | 3 *       * 1
@@ -304,20 +374,20 @@ class LineSimplifyTest {
     //      -1 | 7 *       * 5
     //         |     \   /
     //      -2 |       * 6
-    //         +---+---+---+--
+    //         +---+---+---+-- x
     //            -1   0   1
     @Test
     fun testFigureEightFlightPath() {
         val points = listOf(
-            Point(0.0, 0.0),   // 1
-            Point(1.0, 1.0),   // 2
-            Point(0.0, 2.0),   // 3
-            Point(-1.0, 1.0),  // 4
-            Point(0.0, 0.0),   // 5
-            Point(1.0, -1.0),  // 6
-            Point(0.0, -2.0),  // 7
-            Point(-1.0, -1.0), // 8
-            Point(0.0, 0.0)    // 9
+            Point(0.0, 0.0),   // 1 start
+            Point(1.0, 1.0),   // 2 ↗
+            Point(0.0, 2.0),   // 3 ↖
+            Point(-1.0, 1.0),  // 4 ↙
+            Point(0.0, 0.0),   // 5 ↘
+            Point(1.0, -1.0),  // 6 ↘
+            Point(0.0, -2.0),  // 7 ↙
+            Point(-1.0, -1.0), // 8 ↖
+            Point(0.0, 0.0)    // 9 ↗
         )
 
         val tolerance = 0.1
@@ -335,6 +405,59 @@ class LineSimplifyTest {
         )
 
         assertEquals(expected, simplified)
+    }
+
+    //                                            y
+    //                                            |  0.075
+    //                                 * 1        |  0.05
+    //                    * 3                     |  0.025
+    //     * 5                                * 0 |  0.00
+    //            * 4                             | -0.025
+    //                          * 2               | -0.05
+    //                                            | -0.075
+    //  x -+------+------+------+------+------+   |
+    //    -5     -4     -3     -2     -1      0
+    //   ← movement direction (leftward, angle almost equals ±Pi)
+    /**
+     * Bugfix: handling ±π boundary where atan2 result depends on the sign of vertical deviation.
+     *
+     * Explanation: When moving leftward, the angle is close to ±π. A small vertical deviation
+     * causes the angle to "jump" across the ±π boundary (e.g., from +3.09 to -3.12),
+     * even though geometrically the difference is only a few degrees.
+     *
+     * This test verifies that the algorithm correctly normalizes angles and doesn't
+     * incorrectly break the segment due to this numerical discontinuity.
+     */
+    @Test
+    fun testSmallDeviationLeftward() {
+        val points = listOf(
+            Point(0.0, 0.0),     // 0: start
+            Point(-1.0, 0.05),   // 1: ↖
+            Point(-2.0, -0.05),  // 2: ↙
+            Point(-3.0, 0.025),  // 3: ↖
+            Point(-4.0, -0.025), // 4: ↙
+            Point(-5.0, 0.0)     // 5: ↖ end
+        )
+
+        val tolerance = 0.1
+        val simplified = SimplificationUtil.simplify(points, tolerance)
+
+        assertEquals(2, simplified.size, "Leftward movement with small deviation should simplify to 2 points")
+        assertEquals(points[0], simplified[0])
+        assertEquals(points[5], simplified[1])
+    }
+
+    @Test
+    fun testNegativeToleranceThrowsException() {
+        val points = listOf(
+            Point(0.0, 0.0),
+            Point(1.0, 1.0),
+            Point(2.0, 2.0)
+        )
+
+        assertThrows<IllegalArgumentException> {
+            SimplificationUtil.simplify(points, -0.1)
+        }
     }
 
 }

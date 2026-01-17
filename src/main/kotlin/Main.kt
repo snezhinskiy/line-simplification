@@ -15,8 +15,8 @@ fun main(args: Array<String>) {
     val inputFile = args[0]
     val tolerance = args[1].toDoubleOrNull()
 
-    if (tolerance == null || tolerance <= 0) {
-        println("Error: tolerance must be a positive number")
+    if (tolerance == null || tolerance < 0) {
+        println("Error: tolerance must be non negative number")
         printUsage()
         exitProcess(1)
     }

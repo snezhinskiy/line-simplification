@@ -3,18 +3,20 @@ package org.example
 import kotlin.math.*
 
 object SimplificationUtil {
-    const val INITIAL_MIN_ANGLE_TOLERANCE = -PI
-    const val INITIAL_MAX_ANGLE_TOLERANCE = PI
+    const val INITIAL_CONE_MIN_ANGLE = -2 * PI
+    const val INITIAL_CONE_MAX_ANGLE = 2 * PI
 
     fun simplify(points: List<Point>, tolerance: Double): List<Point> {
+        require(tolerance >= 0) { "Tolerance must be non-negative" }
+
         if (points.size <= 2) {
             return points
         }
 
-        var wMinAngleTolerance = INITIAL_MIN_ANGLE_TOLERANCE
-        var wMaxAngleTolerance = INITIAL_MAX_ANGLE_TOLERANCE
+        var coneMinAngle = INITIAL_CONE_MIN_ANGLE
+        var coneMaxAngle = INITIAL_CONE_MAX_ANGLE
 
-        var wStartPoint: Point? = null
+        var startPoint: Point? = null
         var lastAccepted: Point? = null
 
         val result = mutableListOf<Point>()
@@ -22,53 +24,57 @@ object SimplificationUtil {
         for (i in points.indices) {
             val currentPoint = points[i]
 
-            if (wStartPoint == null) {
+            if (startPoint == null) {
                 result.add(currentPoint)
-                wStartPoint = currentPoint
+                startPoint = currentPoint
                 continue
             }
 
-            var distance = calculateDistance(wStartPoint, currentPoint)
+            var distance = calculateDistance(startPoint, currentPoint)
             if (distance <= tolerance) {
                 // point is too close: distance <= tolerance, accept it and continue
                 lastAccepted = currentPoint
                 continue
             }
 
-            var startToCurrentDirectionAngle = calculateAngleBetweenPoints(wStartPoint, currentPoint)
+            var startToCurrentDirectionAngle = calculateAngleBetweenPoints(startPoint, currentPoint)
 
-            if (startToCurrentDirectionAngle < wMinAngleTolerance || startToCurrentDirectionAngle > wMaxAngleTolerance) {
+            // Normalize angle to current cone
+            if (coneMinAngle != INITIAL_CONE_MIN_ANGLE) {
+                startToCurrentDirectionAngle = normalizeAngle(startToCurrentDirectionAngle, coneMinAngle, coneMaxAngle)
+            }
+
+            if (startToCurrentDirectionAngle < coneMinAngle || startToCurrentDirectionAngle > coneMaxAngle) {
                 if (lastAccepted != null) {
                     result.add(lastAccepted)
                 }
 
-                wStartPoint = lastAccepted
+                startPoint = lastAccepted
 
                 // overwrite calculations with new start point
-                distance = calculateDistance(wStartPoint!!, currentPoint)
+                distance = calculateDistance(startPoint!!, currentPoint)
 
                 // check again if the new distance is too small
                 if (distance <= tolerance) {
                     lastAccepted = currentPoint
+                    coneMinAngle = INITIAL_CONE_MIN_ANGLE
+                    coneMaxAngle = INITIAL_CONE_MAX_ANGLE
                     continue
                 }
 
-                startToCurrentDirectionAngle = calculateAngleBetweenPoints(wStartPoint, currentPoint)
+                startToCurrentDirectionAngle = calculateAngleBetweenPoints(startPoint, currentPoint)
 
-                wMinAngleTolerance = INITIAL_MIN_ANGLE_TOLERANCE
-                wMaxAngleTolerance = INITIAL_MAX_ANGLE_TOLERANCE
+                coneMinAngle = INITIAL_CONE_MIN_ANGLE
+                coneMaxAngle = INITIAL_CONE_MAX_ANGLE
             }
 
             lastAccepted = currentPoint
 
             // update angles constraints
-            val delta = asin(tolerance / distance)
+            val deltaAngle = asin(tolerance / distance)
 
-            val localMin = startToCurrentDirectionAngle - delta
-            val localMax = startToCurrentDirectionAngle + delta
-
-            wMinAngleTolerance = max(wMinAngleTolerance, localMin)
-            wMaxAngleTolerance = min(wMaxAngleTolerance, localMax)
+            coneMinAngle = max(coneMinAngle, startToCurrentDirectionAngle - deltaAngle)
+            coneMaxAngle = min(coneMaxAngle, startToCurrentDirectionAngle + deltaAngle)
         }
 
         if (lastAccepted != null) {
@@ -76,6 +82,14 @@ object SimplificationUtil {
         }
 
         return result
+    }
+
+    private fun normalizeAngle(angle: Double, coneMinAngle: Double, coneMaxAngle: Double): Double {
+        val coneCenter = (coneMinAngle + coneMaxAngle) / 2
+        var normalizedAngle = angle
+        while (normalizedAngle < coneCenter - PI) normalizedAngle += 2 * PI
+        while (normalizedAngle > coneCenter + PI) normalizedAngle -= 2 * PI
+        return normalizedAngle
     }
 
     private fun calculateAngleBetweenPoints(start: Point, cur: Point): Double {
@@ -89,4 +103,5 @@ object SimplificationUtil {
         val dy = b.y - a.y
         return sqrt(dx * dx + dy * dy)
     }
+
 }
